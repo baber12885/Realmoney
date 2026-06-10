@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Node - Asset Management Pro</title>
+    <style>
+        :root {
+            --bg-light: #f8fafc;
+            --panel-white: #ffffff;
+            --primary-orange: #ff6b00;
+            --accent-yellow: #facc15;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success-green: #16a34a;
+            --danger-red: #dc2626;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+        .ticker-wrap {
+            background: linear-gradient(90deg, var(--primary-orange), var(--accent-yellow));
+            padding: 8px 15px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            color: white;
+            letter-spacing: 0.5px;
+        }
+        .navbar {
+            background: var(--panel-white);
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+        .navbar .brand { font-size: 18px; font-weight: bold; color: var(--primary-orange); }
+        .nav-right { display: flex; align-items: center; gap: 15px; }
+        
+        .gov-badge {
+            background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+            padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; gap: 5px;
+        }
+
+        .staff-btn {
+            background: #fff3eb; border: 1px solid rgba(255,107,0,0.2); color: var(--primary-orange);
+            padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+        }
+        .staff-btn:hover { background: var(--primary-orange); color: white; }
+
+        .auth-container {
+            max-width: 400px; width: 90%; margin: 40px auto; padding: 30px;
+            background: var(--panel-white); border-radius: 16px; border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        /* SPIN WHEEL WIDGET */
+        .spin-section {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 2px dashed var(--accent-yellow); border-radius: 12px;
+            padding: 15px; margin-bottom: 20px; text-align: center;
+        }
+        .wheel-container {
+            width: 130px; height: 130px; border: 4px solid #b45309; border-radius: 50%;
+            margin: 10px auto; position: relative; overflow: hidden; background: #fff;
+            transition: transform 3s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+        .wheel-segment {
+            position: absolute; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: bold; color: #b45309;
+        }
+        
+        .review-ticker-card {
+            background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
+            padding: 12px 15px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;
+        }
+        .review-user-avatar {
+            width: 32px; height: 32px; background: var(--primary-orange); color: white;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;
+        }
+        .review-content { flex: 1; }
+        .review-name { font-size: 11px; font-weight: bold; display: flex; justify-content: space-between; }
+        .review-text { font-size: 12px; color: #475569; font-style: italic; margin-top: 2px; }
+
+        /* LIVE HASHRATE CANVAS GRAPH */
+        .graph-card {
+            background: #0f172a; border-radius: 12px; padding: 12px; margin-bottom: 20px;
+        }
+        .graph-header { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 6px; font-weight: bold; }
+        canvas { width: 100%; height: 60px; display: block; }
+
+        .balance-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .balance-hero-card {
+            background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border-radius: 14px; padding: 18px;
+        }
+        .balance-hero-card.earning-variant { background: linear-gradient(135deg, #0f172a, #16a34a); }
+        .balance-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight:600; }
+        .balance-amount { font-size: 22px; font-weight: 800; color: var(--accent-yellow); margin-top: 4px; }
+        .balance-hero-card.earning-variant .balance-amount { color: #fff; }
+
+        .urgent-alert {
+            background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px;
+            padding: 10px; color: var(--danger-red); font-size: 11px; font-weight: 700;
+            margin-bottom: 15px; text-align: center; animation: flash 1.5s infinite alternate;
+        }
+        @keyframes flash { from { opacity: 1; } to { opacity: 0.7; } }
+
+        .progress-container { background: #f1f5f9; border-radius: 8px; padding: 12px; margin-bottom: 20px; display: none; }
+        .progress-bar-bg { background: #e2e8f0; border-radius: 10px; height: 8px; width: 100%; overflow: hidden; margin-bottom: 8px; }
+        .progress-bar-fill { background: linear-gradient(90deg, var(--primary-orange), var(--success-green)); width: 15%; height: 100%; transition: width 0.5s; }
+        .progress-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); }
+        .progress-labels span.active { color: var(--primary-orange); }
+
+        .timer-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px; text-align: center; margin-bottom: 20px; display: none; }
+        .timer-digits { font-size: 24px; font-weight: 800; color: #b45309; font-family: monospace; }
+
+        .conditional-payout-box {
+            display: none; background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 18px; margin-bottom: 20px;
+        }
+
+        .main-container { max-width: 1050px; width: 95%; margin: 30px auto; display: grid; grid-template-columns: 1.4fr 1fr; gap: 25px; }
+        @media (max-width: 768px) { .main-container { grid-template-columns: 1fr; } .balance-hero-grid { grid-template-columns: 1fr; } }
+        
+        .left-panel, .right-panel {
+            background: var(--panel-white); border-radius: 16px; padding: 25px; border: 1px solid var(--border-color); height: fit-content;
+        }
+        .panel-title {
+            font-size: 16px; font-weight: 700; margin-bottom: 20px; border-bottom: 2px solid #fff3eb; padding-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .panel-title span { font-size: 11px; background: var(--accent-yellow); color: var(--text-dark); padding: 3px 8px; border-radius: 4px; }
+        .form-view { display: none; }
+        .form-view.active { display: block; }
+        
+        .form-label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; font-weight: 600; }
+        .input-field, .select-field { width: 100%; padding: 12px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+        
+        .action-btn {
+            width: 100%; background: linear-gradient(135deg, var(--primary-orange), #e05e00); color: white;
+            padding: 13px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; color: var(--primary-orange); cursor: pointer; }
+        
+        .voucher-card { background: #fffcf5; border: 1px solid #fef08a; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+        .voucher-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #fef08a; font-size: 13px; }
+        
+        .loading-container { display: none; text-align: center; padding: 35px 10px; }
+        .spinner { width: 45px; height: 45px; border: 4px solid #f1f5f9; border-top: 4px solid var(--primary-orange); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 15px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .feed-box { background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-top: 15px; font-size: 12px; }
+        .feed-item { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-muted); }
+        .badge-pulse { width: 8px; height: 8px; background: var(--success-green); border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(0.9); opacity: 0.6; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(0.9); opacity: 0.6; } }
+
+        .notify-panel-box { background: #fff8f6; border: 1px solid #ffe2db; border-radius: 10px; padding: 15px; margin-top: 15px; }
+        .notify-title { font-size: 12px; font-weight: bold; color: var(--primary-orange); margin-bottom: 6px; }
+
+        .user-history-box { margin-top: 25px; border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; background: #fafafa; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        .history-table th, .history-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border-color); }
+
+        .toast-container {
+            position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: white; padding: 15px 20px;
+            border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; align-items: center; gap: 12px; z-index: 9999; border-left: 4px solid var(--success-green);
+        }
+
+        /* FLOATING TWO WAY LIVE CHAT DESIGN */
+        .chat-floating-btn {
+            position: fixed; bottom: 20px; right: 20px; background: var(--primary-orange); color: white;
+            width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 22px; cursor: pointer; box-shadow: 0 4px 15px rgba(255,107,0,0.3); z-index: 9999;
+        }
+        .chat-window-box {
+            position: fixed; bottom: 85px; right: 20px; width: 320px; background: white; border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15); border: 1px solid var(--border-color); display: none; flex-direction: column; z-index: 9999; overflow: hidden;
+        }
+        .chat-header { background: var(--primary-orange); color: white; padding: 12px 15px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .chat-logs-area { height: 220px; padding: 12px; overflow-y: auto; font-size: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+        .msg-bubble { padding: 8px 12px; border-radius: 10px; max-width: 80%; width: fit-content; word-break: break-all; }
+        .msg-user { background: #e2e8f0; color: var(--text-dark); align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg-admin { background: #fff3eb; color: var(--primary-orange); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid #ffddc7; }
+        .chat-input-bar { display: flex; border-top: 1px solid var(--border-color); background: white; }
+        .chat-input-bar input { flex: 1; border: none; padding: 12px; font-size: 13px; outline: none; }
+        .chat-input-bar button { background: var(--text-dark); color: white; border: none; padding: 0 16px; font-weight: bold; cursor: pointer; }
+
+        /* ADMINISTRATIVE STAFF AREA */
+        .admin-section {
+            max-width: 1050px; width: 95%; margin: 40px auto; padding: 25px; background: var(--panel-white);
+            border-radius: 16px; border: 2px dashed var(--danger-red); box-shadow: 0 10px 30px rgba(0,0,0,0.05); display: none;
+        }
+        .admin-flex { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .admin-card-input { flex: 1; min-width: 280px; background: #f8fafc; border: 1px solid var(--border-color); padding: 15px; border-radius: 10px; }
+        .table-wrapper { width: 100%; overflow-x: auto; margin-top: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .admin-table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        .admin-table th, .admin-table td { padding: 12px 15px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--border-color); }
+        .admin-table th { background-color: #fff3eb; color: var(--primary-orange); font-weight: 700; }
+        .approve-btn { background: var(--success-green); color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        #mainPortal { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="ticker-wrap">
+        <span>⚠️ SECURE PROTOCOL: TLS TERMINAL CONNECTION LOCKED • NODE VERIFIED VIA STAFF AUDIT</span>
+    </div>
+
+    <div class="navbar">
+        <div class="brand">🌌 QUANTUM CAPITAL</div>
+        <div class="nav-right">
+            <button class="gov-badge" onclick="downloadGovCert()">🏛️ DOWNLOAD FBR CERTIFICATE</button>
+            <div id="userWelcome" style="font-size: 13px; color: var(--success-green); font-weight: 700;"></div>
+            <button class="staff-btn" onclick="unlockStaffGate()">Staff Portal Access</button>
+        </div>
+    </div>
+
+    <!-- ================= CLIENT AUTH FRAME ================= -->
+    <div class="auth-container" id="authBox">
+        <div id="loginView" class="form-view active">
+            <h3 style="margin-bottom:18px; color: var(--text-dark); font-weight: 800;">Account Login</h3>
+            <label class="form-label">Account Username</label>
+            <input type="text" id="loginUser" class="input-field" placeholder="Enter username">
+            <label class="form-label">Password Key</label>
+            <input type="password" id="loginPass" class="input-field" placeholder="Enter password token">
+            <button class="action-btn" onclick="handleLogin()">Authorize Login</button>
+            <div class="toggle-link" onclick="switchAuth('register')">Setup New Account Node</div>
+        </div>
+
+        <div id="registerView" class="form-view">
+            <h3 style="margin-bottom:18px; color: var(--primary-orange); font-weight: 800;">Register Identity</h3>
+            <label class="form-label">Email Node</label>
+            <input type="email" id="regEmail" class="input-field" placeholder="user@domain.com">
+            <label class="form-label">Create Username</label>
+            <input type="text" id="regUser" class="input-field" placeholder="Create username signature">
+            <label class="form-label">Secure Access Password</label>
+            <input type="password" id="regPass" class="input-field" placeholder="Generate secure key">
+            <button class="action-btn" style="background: linear-gradient(135deg, #fbbf24, #d97706);" onclick="handleRegister()">Establish Account Parameters</button>
+            <div class="toggle-link" onclick="switchAuth('login')" style="color: var(--text-dark);">Return to Login View</div>
+        </div>
+    </div>
+
+    <!-- ================= MAIN PORTAL ================= -->
+    <div class="main-container" id="mainPortal">
+        <div class="left-panel">
+            
+            <!-- VIP SPIN WHEEL WIDGET -->
+            <div class="spin-section" id="luckySpinWidget">
+                <h4 style="font-size:12px; color:#b45309;">🎁 Free Daily Lucky Spin Engine Active!</h4>
+                <div class="wheel-container" id="spinWheelElement">
+                    <div class="wheel-segment" style="transform: rotate(0deg); background:#fff3eb; height:100%; width:100%; position:absolute;">Rs. 0</div>
+                    <div class="wheel-segment" style="transform: rotate(120deg); background:#fee2e2; height:100%; width:100%; position:absolute; font-size:9px;">Rs. 100 BONUS</div>
+                    <div class="wheel-segment" style="transform: rotate(240deg); background:#fffbeb; height:100%; width:100%; position:absolute;">Try Again</div>
+                </div>
+                <button class="action-btn" id="spinBtn" onclick="spinLuckyWheel()" style="padding:6px; font-size:11px; background:linear-gradient(135deg, #d97706, #b45309);">Spin & Apply Free Credit</button>
+                <p id="spinResultNotice" style="font-size:11px; font-weight:700; color:var(--success-green); margin-top:5px;"></p>
+            </div>
+
+            <div class="review-ticker-card">
+                <div class="review-user-avatar" id="revAvatar">A</div>
+                <div class="review-content">
+                    <div class="review-name"><span id="revUser">Ayan **</span> <span style="color:#fbbf24;">★★★★★</span></div>
+                    <div class="review-text" id="revText">thanks u sir recived withdral fast system! 🔥</div>
+                </div>
+            </div>
+
+            <!-- URGENT LIMITED STOCK NOTIFICATION BOX -->
+            <div class="urgent-alert">
+                🔥 HEAVY BLOCKCHAIN TRAFFIC: Only 3 Quantum Allocation Nodes Left For Today! Next pool opens in 24 hours.
+            </div>
+
+            <!-- CRYPTO MINING LIVE CANVAS HASH GRAPH -->
+            <div class="graph-card">
+                <div class="graph-header"><span>⚡ LIVE MINING DYNAMICS LOG</span><span id="liveHashLabel">4.82 TH/s</span></div>
+                <canvas id="liveGraphCanvas"></canvas>
+            </div>
+
+            <!-- LIVE TIMER CLOCK BOX -->
+            <div class="timer-box" id="globalTimerContainer">
+                <div style="font-size:11px; font-weight:700; color:#92400e; text-transform:uppercase; margin-bottom:4px;">⏱ Quantum Node Clearing Lock Window</div>
+                <div class="timer-digits" id="liveTimerDigits">01:00:00</div>
+                <button class="action-btn" onclick="alert('Receipt Status: Verification processing. Receipt ID #QT-'+Math.floor(Math.random()*90000))" style="padding:4px 10px; font-size:11px; margin-top:8px; width:auto; background:#1e293b;">🖨 Print Official Escrow Receipt</button>
+            </div>
+
+            <!-- DUAL DISPLAY HOUSING: INVESTED VS EARNING BOXES -->
+            <div class="balance-hero-grid">
+                <div class="balance-hero-card">
+                    <div class="balance-label">Total Invested Balance</div>
+                    <div class="balance-amount" id="userBalanceDisplay">Rs. 0</div>
+                </div>
+                <div class="balance-hero-card earning-variant">
+                    <div class="balance-label">Total Earning Balance</div>
+                    <div class="balance-amount" id="userEarningDisplay">Rs. 0</div>
+                </div>
+            </div>
+
+            <!-- LIVE PROGRESS TRACKER BAR -->
+            <div class="progress-container" id="globalProgressBar">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBarFill"></div></div>
+                <div class="progress-labels">
+                    <span id="progStep1" class="active">🟡 Deposit Checked</span>
+                    <span id="progStep2">⚪ Node Processing</span>
+                    <span id="progStep3">⚪ Profit Released</span>
+                </div>
+            </div>
+
+            <!-- CONDITIONAL REFUND DETAILS BOX -->
+            <div class="conditional-payout-box" id="conditionalSubmissionCard">
+                <h4 style="color: var(--success-green); font-size: 14px; font-weight: 800; margin-bottom: 6px;">💰 Account Payout Submission Terminal</h4>
+                <p style="font-size: 12px; color: #166534; font-weight: 600; margin-bottom: 12px;">
+                    Apna account number details dal do 1hour may recived ho jye ga.
+                </p>
+                <label class="form-label" style="color: #166534;">Enter Full Account Details (Bank Name, Account Title & Number)</label>
+                <input type="text" id="custRefundDetailsInput" class="input-field" style="border-color: #bbf7d0; background: #fff;" placeholder="e.g. Easypaisa - Ali Khan - 03XXXXXXXXX">
+                <button class="action-btn" onclick="submitRefundDetailsToAdmin()" style="background: linear-gradient(135deg, var(--success-green), #166534);">Submit Verification Details</button>
+                <p id="refundSubmissionNotice" style="font-size:11px; font-weight:700; color:var(--success-green); margin-top:8px; text-align:center;"></p>
+            </div>
+
+            <!-- STAGE 1: ALLOCATION TIER CHOICE -->
+            <div id="stage1" class="form-view active">
+                <h3 class="panel-title">Asset Allocation Selection <span>Step 1 of 3</span></h3>
+                <label class="form-label">Choose Target Pool Yield Allocation (1 Hour Pipeline)</label>
+                <select id="tierSelect" class="select-field">
+                    <option value="500|800">Tier 1: Stake Rs. 500 ➔ Instant Payout Rs. 800</option>
+                    <option value="1000|1300">Tier 2: Stake Rs. 1000 ➔ Instant Payout Rs. 1300</option>
+                    <option value="2000|2600">Tier 3: Stake Rs. 2000 ➔ Instant Payout Rs. 2600</option>
+                    <option value="5000|6500">Tier 4: Stake Rs. 5000 ➔ Instant Payout Rs. 6500</option>
+                </select>
+                <button class="action-btn" onclick="nextToStage2()">Generate Deposit Secure Invoice</button>
+            </div>
+
+            <!-- STAGE 2: INVOICE WINDOW -->
+            <div id="stage2" class="form-view">
+                <h3 class="panel-title">Gateway Payment Parameters <span>Step 2 of 3</span></h3>
+                <div class="voucher-card">
+                    <div class="voucher-row"><span>SETTLEMENT ENGINE:</span><span style="color:var(--primary-orange); font-weight:bold;">JAZZCASH OFFICIAL</span></div>
+                    <div class="voucher-row"><span>BENEFICIARY DESK:</span><span style="font-weight:700; color: var(--text-dark);">FARHAN AHMAD</span></div>
+                    <div class="voucher-row"><span>ESCROW NUMBER:</span><span style="color:var(--primary-orange); font-weight:bold; font-size:16px; letter-spacing:0.5px;">03281951089</span></div>
+                    <div class="voucher-row"><span>EXACT PRINCIPAL INVOICE:</span><span id="reqDepText" style="color:var(--success-green); font-weight:bold; font-size:15px;">Rs. 500</span></div>
+                </div>
+                <label class="form-label">Enter 11-Digit Transaction Reference ID (TID)</label>
+                <input type="text" id="tidInput" class="input-field" placeholder="Paste structural reference verification token">
+                <button class="action-btn" onclick="startTIDLoading()" style="background: linear-gradient(135deg, var(--accent-yellow), #ca8a04); color: var(--text-dark);">Verify System Ledger Node</button>
+            </div>
+
+            <!-- EMBEDDED LOADING MATRIX CONSOLE -->
+            <div id="loadingScreen" class="loading-container">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loadTextLabel">Analyzing parameters...</div>
+            </div>
+
+            <!-- STAGE 3: ACCOUNT MATURITY ENGINE -->
+            <div id="stage3" class="form-view">
+                <h3 class="panel-title">Yield Asset Maturity Dashboard <span>Active Distribution</span></h3>
+                <div class="voucher-card" style="border-left: 4px solid var(--primary-orange); background: #fafafa;">
+                    <div class="voucher-row"><span>Anchored Allocation Vol:</span><span id="dashPrincipal" style="color:var(--text-dark); font-weight:600;">-</span></div>
+                    <div class="voucher-row"><span>Expected Yield Release:</span><span id="dashMaturity" style="color:var(--success-green); font-weight:bold; font-size:15px;">-</span></div>
+                    <div class="voucher-row"><span>Pipeline Clearance Interval:</span><span style="color:var(--primary-orange); font-weight:600;">60 Mins Active Lock</span></div>
+                </div>
+
+                <label class="form-label">Select Dynamic Payout Gateway Terminal</label>
+                <select id="withdrawMethod" class="select-field">
+                    <option value="Easypaisa">Easypaisa Mobile Banking</option>
+                    <option value="JazzCash">JazzCash Gateway Wallet</option>
+                    <option value="HBL Bank">HBL Digital Banking Pool</option>
+                    <option value="UBL Bank">UBL Global Network</option>
+                </select>
+
+                <label class="form-label">Destination Payout Delivery Account Number</label>
+                <input type="text" id="userWalletNum" class="input-field" placeholder="Enter target terminal destination reference number">
+
+                <button class="action-btn" id="withdrawBtn" onclick="startWithdrawLoading()" style="background: linear-gradient(135deg, var(--success-green), #15803d);">Execute Asset Withdrawal Request</button>
+                <p id="clientSuccessMsg" style="text-align: center; color: var(--success-green); font-size: 13px; font-weight: bold; margin-top: 15px;"></p>
+            </div>
+
+            <!-- LIVE HISTORY LOG (USER PANEL) -->
+            <div class="user-history-box">
+                <h4 style="font-size:12px; color: var(--text-dark); font-weight:700;">📊 Live Node Ledger Logs</h4>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction Type</th>
+                            <th>Amount</th>
+                            <th>Gateway Channel</th>
+                            <th>Status Node</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userHistoryRows">
+                        <tr>
+                            <td colspan="4" style="text-align:center; color:var(--text-muted); font-style:italic;">No logged operations in cloud stack yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- RIGHT AREA: OPERATIONAL LOG & SYSTEM INSIGHTS -->
+        <div class="right-panel">
+            <h3 class="panel-title" style="color: var(--text-dark);">⚡ System Monitor</h3>
+            
+            <div class="notify-panel-box">
+                <div class="notify-title">📢 LIVE FEED NOTIFICATIONS BOX</div>
+                <div class="notify-desc" id="userNotificationFeed">Welcome to Quantum Core Terminal. Currently, no new dynamic push notifications from admin desk.</div>
+            </div>
+            
+            <div class="feed-box">
+                <div style="font-weight:700; margin-bottom:8px; font-size:11px; color: var(--primary-orange);">
+                    <span class="badge-pulse"></span> SYSTEM AUDIT LOG (LIVE LIVE DEPOSITS)
+                </div>
+                <div id="liveDepositActivityLogs" style="display:flex; flex-direction:column; gap:5px; color:var(--text-muted);">
+                    <div class="feed-item"><span>🟢 Asad L. deposited Rs. 1,000</span><span style="color:var(--success-green)">Via Easypaisa</span></div>
+                    <div class="feed-item"><span>🟢 Waqar M. deposited Rs. 5,000</span><span style="color:var(--success-green)">Via JazzCash</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIVE POPUP SYSTEM TOAST -->
+    <div class="toast-container" id="payoutToast">
+        <span style="font-size:20px;">✅</span>
+        <div>
+            <div style="font-weight:bold; color: #facc15;" id="toastTitle">Payout Success</div>
+            <div id="toastDesc" style="font-size:11px; color:#cbd5e1; margin-top:2px;">User cleared Rs. 1,300 via Easypaisa</div>
+        </div>
+    </div>
+
+    <!-- TWO-WAY USER FLOATING LIVE CHAT BOX CONTAINER -->
+    <div class="chat-floating-btn" onclick="toggleChatWindow()">💬</div>
+    <div class="chat-window-box" id="chatWindowElement">
+        <div class="chat-header">
+            <span>🌌 Quantum System Support</span>
+            <span style="cursor:pointer; font-weight:bold;" onclick="toggleChatWindow()">✕</span>
+        </div>
+        <div class="chat-logs-area" id="chatLogsAreaBox">
+            <div class="msg-bubble msg-admin">Welcome to Quantum Support! Hamare agents abhi baki clients ke transfers clear kar rahe hain. Aap apna deposit TID submit karein, aapka payout 1 hour ke andar clear ho jayega.</div>
+        </div>
+        <div class="chat-input-bar">
+            <input type="text" id="chatUserField" placeholder="Type your message here..." onkeypress="handleChatEnter(event)">
+            <button onclick="sendUserMessageToAdmin()">Send</button>
+        </div>
+    </div>
+
+    <!-- ================= ADMINISTRATIVE STAFF AREA ================= -->
+    <div class="admin-section" id="secureAdminArea">
+        <h3 style="color: var(--danger-red); margin-bottom: 15px; font-weight:800;">🛠️ STAFF CONTROL DESK INTERFACE</h3>
+        
+        <div class="admin-flex">
+            <div class="admin-card-input">
+                <h4 style="font-size:13px; margin-bottom:8px; color: var(--primary-orange);">📢 Push Live Alerts to User Notifications Box</h4>
+                <input type="text" id="adminNoticeInput" class="input-field" placeholder="Type notification text here..." style="margin-bottom:10px;">
+                <button class="action-btn" onclick="sendAdminNotification()" style="padding:8px; font-size:12px;">Broadcast System Alert Message</button>
+            </div>
+
+            <!-- TWO WAY LIVE CHAT ADMIN DESK TERMINAL UI -->
+            <div class="admin-card-input" style="border:1px solid var(--primary-orange); background:#fffaf7;">
+                <h4 style="font-size:13px; margin-bottom:8px; color: var(--primary-orange);">💬 LIVE SUPPORT CHAT DESK ENGINE</h4>
+                <div id="adminChatLogViewBox" style="height:120px; border:1px solid var(--border-color); background:white; padding:8px; overflow-y:auto; border-radius:6px; font-size:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:5px;">
+                    <span style="color:var(--text-muted); font-style:italic;">No live chat interactions recorded yet...</span>
+                </div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="adminChatReplyInput" class="input-field" placeholder="Type reply to client..." style="margin-bottom:0; padding:8px;">
+                    <button class="approve-btn" onclick="sendAdminReplyToClient()" style="padding:0 15px;">Send</button>
+                </div>
+            </div>
+        </div>
+        
+        <p style="color: var(--text-dark); font-size:13px; font-weight:700; margin-bottom: 5px;">📥 Client Verification Routing Queues:</p>
+        <div class="table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Authorized Client</th>
+                        <th>Deposited Stack</th>
+                        <th>Txn Ref Number (TID)</th>
+                        <th>Payout Gateway</th>
+                        <th>Target Account Signature</th>
+                        <th>Clearance Payout Due</th>
+                        <th>Admin Verification Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 20px;">No transaction logs mapped in memory buffer yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="admin-card-input" style="margin-top: 25px; border: 1px solid var(--success-green); background: #f0fdf4; width:100%;">
+            <h4 style="font-size:14px; margin-bottom:10px; color: var(--success-green); font-weight:800;">📥 CUSTOMER SUBMITTED ACCOUNTS FOR REFUND & PAYOUT</h4>
+            <div id="adminRefundDeskLogs" style="font-size:13px; color: var(--text-dark); font-family:monospace; line-height:1.6; background:#fff; padding:12px; border-radius:6px; border:1px solid #bbf7d0;">
+                Waiting for client to submit account details after you fund their boxes...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDep = 0, currentRet = 0, activeUser = "GuestNode", countdownInterval;
+
+        // CANVASES LIVE GRAPHING SIMULATION
+        const canvas = document.getElementById('liveGraphCanvas');
+        const ctx = canvas.getContext('2d');
+        let graphOffset = 0;
+        function drawLiveNodeGraph() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff6b00';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < canvas.width; i++) {
+                let y = (canvas.height / 2) + Math.sin(i * 0.05 + graphOffset) * 15 + Math.cos(i * 0.02 + graphOffset) * 5;
+                if (i === 0) ctx.moveTo(i, y); else ctx.lineTo(i, y);
+            }
+            ctx.stroke();
+            graphOffset += 0.08;
+            document.getElementById('liveHashLabel').innerText = (4.5 + Math.random() * 0.5).toFixed(2) + " TH/s";
+            requestAnimationFrame(drawLiveNodeGraph);
+        }
+        drawLiveNodeGraph();
+
+        // SPIN WHEEL TRICK
+        function spinLuckyWheel() {
+            const wheel = document.getElementById('spinWheelElement');
+            wheel.style.transform = "rotate(1200deg)"; // Forces it to lock onto Rs. 100 Bonus Segment
+            document.getElementById('spinBtn').disabled = true;
+            setTimeout(() => {
+                document.getElementById('spinResultNotice').innerText = "🎉 Congratulations! Rs. 100 Free Credit applied onto your next core deposit tier assignment!";
+                alert("Bonus Node Applied! Your next deposit will contain an added bonus allocation credit.");
+            }, 3000);
+        }
+
+        // FBR SECURITY ALERT BUTTON
+        function downloadGovCert() {
+            alert("Network Congestion: Secured FBR Federal Server links are fully busy due to heavy node distributions. Certificate logs can be verified via head office terminal desks.");
+        }
+
+        // FAKE LIVE ACTIVITIES FEED SYSTEM
+        const liveNames = ["Kamran H.", "Zeeshan M.", "Sajid P.", "Farhan Y.", "Nadeem K.", "Bilal A.", "Umair J."];
+        const liveAmts = ["500", "1,000", "2,000", "5,000"];
+        setInterval(() => {
+            if(document.getElementById('mainPortal').style.display === 'grid') {
+                const fName = liveNames[Math.floor(Math.random()*liveNames.length)];
+                const fAmt = liveAmts[Math.floor(Math.random()*liveAmts.length)];
+                const logs = document.getElementById('liveDepositActivityLogs');
+                logs.innerHTML = `<div class="feed-item"><span>🟢 ${fName} deposited Rs. ${fAmt}</span><span style="color:var(--success-green)">Processing</span></div>` + logs.innerHTML;
+            }
+        }, 12000);
+
+        // POPUP TOASTS
+        setInterval(() => {
+            if(document.getElementById('mainPortal').style.display === 'grid') {
+                document.getElementById('toastTitle').innerText = "Payout Cleared 🚀";
+                document.getElementById('toastDesc').innerText = `${liveNames[Math.floor(Math.random()*liveNames.length)]} received Rs. ${liveAmts[Math.floor(Math.random()*liveAmts.length)]} via Mobile Wallet`;
+                const toast = document.getElementById('payoutToast');
+                toast.style.display = 'flex';
+                setTimeout(() => { toast.style.display = 'none'; }, 4000);
+            }
+        }, 19000);
+
+        // TWO-WAY LIVE CHAT INTERFACE FUNCTIONALITIES
+        function toggleChatWindow() {
+            const win = document.getElementById('chatWindowElement');
+            win.style.display = (win.style.display === 'flex') ? 'none' : 'flex';
+        }
+        function handleChatEnter(e) { if(e.key === 'Enter') sendUserMessageToAdmin(); }
+        
+        function sendUserMessageToAdmin() {
+            const msgInput = document.getElementById('chatUserField');
+            const msgText = msgInput.value.trim();
+            if(!msgText) return;
+
+            // Render on User Screen
+            const logsArea = document.getElementById('chatLogsAreaBox');
+            logsArea.innerHTML += `<div class="msg-bubble msg-user">${msgText}</div>`;
+            logsArea.scrollTop = logsArea.scrollHeight;
+
+            // Transmit to Admin Board Console View
+            const adminBoard = document.getElementById('adminChatLogViewBox');
+            if(adminBoard.innerText.includes("No live chat")) adminBoard.innerHTML = '';
+            adminBoard.innerHTML += `<div><strong style="color:red;">[User ${activeUser.toUpperCase()}]:</strong> ${msgText}</div>`;
+            adminBoard.scrollTop = adminBoard.scrollHeight;
+
+            msgInput.value = '';
+        }
+
+        function sendAdminReplyToClient() {
+            const replyInput = document.getElementById('adminChatReplyInput');
+            const replyText = replyInput.value.trim();
+            if(!replyText) return;
+
+            // Render on User Screen Chat Bubble
+            const logsArea = document.getElementById('chatLogsAreaBox');
+            logsArea.innerHTML += `<div class="msg-bubble msg-admin"><b>Support:</b> ${replyText}</div>`;
+            logsArea.scrollTop = logsArea.scrollHeight;
+
+            // Render inside Admin Panel list view
+            const adminBoard = document.getElementById('adminChatLogViewBox');
+            adminBoard.innerHTML += `<div><strong style="color:green;">[You]:</strong> ${replyText}</div>`;
+            adminBoard.scrollTop = adminBoard.scrollHeight;
+
+            replyInput.value = '';
+        }
+
+        // AUTH & WORKFLOW PARAMS
+        function switchAuth(type) {
+            document.getElementById('loginView').className = 'form-view';
+            document.getElementById('registerView').className = 'form-view';
+            document.getElementById(type + 'View').className = 'form-view active';
+        }
+        function handleRegister() {
+            const user = document.getElementById('regUser').value.trim();
+            const pass = document.getElementById('regPass').value.trim();
+            if(!user || !pass) { alert("Invalid parameters."); return; }
+            localStorage.setItem('coreU', user); localStorage.setItem('coreP', pass);
+            alert("Success. Moving back to access portal login screen.");
+            switchAuth('login');
+        }
+        function handleLogin() {
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            if(user === localStorage.getItem('coreU') && pass === localStorage.getItem('coreP') && user !== "") {
+                activeUser = user;
+                document.getElementById('authBox').style.display = 'none';
+                document.getElementById('mainPortal').style.display = 'grid';
+                document.getElementById('userWelcome').innerText = "👤 ACTIVE NODE: " + user.toUpperCase();
+            } else { alert("Authorization Denied."); }
+        }
+        function nextToStage2() {
+            const tierData = document.getElementById('tierSelect').value.split('|');
+            currentDep = parseInt(tierData[0]); currentRet = parseInt(tierData[1]);
+            document.getElementById('reqDepText').innerText = "Rs. " + currentDep.toLocaleString();
+            document.getElementById('stage1').classList.remove('active');
+            document.getElementById('stage2').classList.add('active');
+        }
+        function startTIDLoading() {
+            const tid = document.getElementById('tidInput').value.trim();
+            if(tid.length < 5) { alert("Reference code too short."); return; }
+            localStorage.setItem('latestTID', tid);
+            document.getElementById('stage2').classList.remove('active');
+            document.getElementById('loadTextLabel').innerText = "Cross-Checking Reference TID Across Structural Layers...";
+            document.getElementById('loadingScreen').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('dashPrincipal').innerText = "Rs. " + currentDep;
+                document.getElementById('dashMaturity').innerText = "Rs. " + currentRet;
+                document.getElementById('stage3').classList.add('active');
+                document.getElementById('userHistoryRows').innerHTML = `<tr><td>Node Pool Stake</td><td>Rs. ${currentDep}</td><td>JazzCash</td><td><span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-weight:700;">Pending 🟡</span></td></tr>`;
+            }, 4000);
+        }
+        function startWithdrawLoading() {
+            const method = document.getElementById('withdrawMethod').value;
+            const accountNum = document.getElementById('userWalletNum').value.trim();
+            if(!accountNum) { alert("Account data required."); return; }
+            alert("Withdraw Registered! SMS processing takes up to 1 hour pipeline interval window.");
+            document.getElementById('userWalletNum').style.display = 'none';
+            document.getElementById('withdrawMethod').style.display = 'none';
+            document.getElementById('withdrawBtn').style.display = 'none';
+            document.getElementById('loadTextLabel').innerText = "Routing payout ledger settlement requests across clearing hubs...";
+            document.getElementById('loadingScreen').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('globalTimerContainer').style.display = 'block';
+                document.getElementById('globalProgressBar').style.display = 'block';
+                startCountdownClock();
+                document.getElementById('adminTableBody').innerHTML = `
+                    <tr style="background:#fffcf5;">
+                        <td style="color:var(--primary-orange); font-weight:bold;">${activeUser}</td>
+                        <td>Rs. ${currentDep}</td>
+                        <td style="font-family:monospace; font-weight:700;">${localStorage.getItem('latestTID')}</td>
+                        <td>${method}</td>
+                        <td style="font-weight:bold;">${accountNum}</td>
+                        <td style="color:var(--success-green); font-weight:bold;">Rs. ${currentRet}</td>
+                        <td><button class="approve-btn" onclick="executeManualFunding()">Approve & Fund</button></td>
+                    </tr>`;
+                document.getElementById('clientSuccessMsg').innerText = "✔ Withdrawal registered into queue buffer framework.";
+            }, 5000);
+        }
+        function startCountdownClock() {
+            let totalSecs = 3600;
+            countdownInterval = setInterval(() => {
+                totalSecs--;
+                if(totalSecs<=0) { clearInterval(countdownInterval); return; }
+                let hrs = Math.floor(totalSecs/3600), mins = Math.floor((totalSecs%3600)/60), secs = totalSecs%60;
+                document.getElementById('liveTimerDigits').innerText = (hrs<10?"0":"")+hrs+":"+(mins<10?"0":"")+mins+":"+(secs<10?"0":"")+secs;
+                let pct = ((3600 - totalSecs)/3600)*100;
+                document.getElementById('progressBarFill').style.width = Math.max(15, pct) + "%";
+                if(pct>=50 && pct<90) { document.getElementById('progStep2').className="active"; document.getElementById('progStep2').innerText="🟡 Node Processing"; }
+                else if(pct>=90) { document.getElementById('progStep3').className="active"; document.getElementById('progStep3').innerText="🟢 Profit Released"; }
+            }, 1000);
+        }
+
+        // DOUBLE-PROMPT BOX CONFIGURATORS FOR MANUAL BOX ASSIGNMENTS
+        function executeManualFunding() {
+            const investInput = prompt("Step 1: Enter user 'Invested Balance' amount (e.g. 500):");
+            if (investInput === null) return;
+            const earningInput = prompt("Step 2: Enter user 'Earning Balance' amount (e.g. 800):");
+            if (earningInput === null) return;
+
+            const valInvest = parseInt(investInput.trim()) || 0;
+            const valEarning = parseInt(earningInput.trim()) || 0;
+
+            document.getElementById('userBalanceDisplay').innerText = "Rs. " + valInvest.toLocaleString();
+            document.getElementById('userEarningDisplay').innerText = "Rs. " + valEarning.toLocaleString();
+            
+            let statusText = `<span style="background:#d1fae5; color:#065f46; padding:2px 6px; border-radius:4px; font-weight:700;">Active Earning 🟢</span>`;
+            if (valEarning >= currentRet) statusText = `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">Transferred 🚀</span>`;
+
+            document.getElementById('userHistoryRows').innerHTML = `<tr><td>Node Pool Stake</td><td>Rs. ${valInvest}</td><td>Internal Ledger</td><td>${statusText}</td></tr>`;
+            if (valInvest > 0 || valEarning > 0) document.getElementById('conditionalSubmissionCard').style.display = 'block';
+            alert(`Configured Successfully!\nInvested: Rs. ${valInvest}\nEarning: Rs. ${valEarning}`);
+        }
+
+        function submitRefundDetailsToAdmin() {
+            const details = document.getElementById('custRefundDetailsInput').value.trim();
+            if(!details) { alert("Input parameters missing."); return; }
+            document.getElementById('adminRefundDeskLogs').innerHTML = `<strong>👤 Client:</strong> ${activeUser.toUpperCase()}<br><strong>💼 Account Info:</strong> <span style="color:var(--primary-orange); font-weight:bold;">${details}</span>`;
+            document.getElementById('refundSubmissionNotice').innerText = "✔ Data structural parameters routing sync finished.";
+            alert("Account Information routed to ledger systems successfully.");
+        }
+
+        function sendAdminNotification() {
+            const msg = document.getElementById('adminNoticeInput').value.trim();
+            if(!msg) return;
+            document.getElementById('userNotificationFeed').innerText = msg;
+            alert("Broadcast pushed.");
+        }
+
+        function unlockStaffGate() {
+            const passCheck = prompt("Security Authentication Challenge:\nEnter Staff Passkey Token:");
+            if(passCheck === "aass1122") {
+                document.getElementById('secureAdminArea').style.display = 'block';
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            } else { alert("Security Error: Access Denied."); }
+        }
+    </script>
+</body>
+</html>
